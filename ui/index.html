@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WDP- Workflow Decision Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --surface: #111318;
+      --surface2: #181c22;
+      --border: #1e2530;
+      --border-bright: #2d3a4a;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #374151;
+      --accent: #00d4ff;
+      --accent-dim: rgba(0,212,255,0.12);
+      --green: #10b981;
+      --green-dim: rgba(16,185,129,0.12);
+      --red: #ef4444;
+      --red-dim: rgba(239,68,68,0.12);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245,158,11,0.12);
+      --purple: #8b5cf6;
+      --purple-dim: rgba(139,92,246,0.12);
+      --mono: 'Space Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.015) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      grid-template-rows: 56px 1fr;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,11,13,0.9);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-mark { width: 28px; height: 28px; }
+    .logo-mark svg { width: 100%; height: 100%; }
+
+    .logo-text {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+    .logo-text span { color: var(--accent); }
+
+    .header-right { display: flex; align-items: center; gap: 16px; }
+
+    .status-dot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--green);
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    nav {
+      border-right: 1px solid var(--border);
+      padding: 20px 0;
+      background: var(--surface);
+    }
+
+    .nav-section { padding: 0 12px; margin-bottom: 24px; }
+
+    .nav-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: var(--text-dim);
+      padding: 0 8px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .nav-item:hover { color: var(--text); background: var(--surface2); }
+    .nav-item.active {
+      color: var(--accent);
+      background: var(--accent-dim);
+      border-color: rgba(0,212,255,0.2);
+    }
+
+    .nav-icon { font-size: 15px; flex-shrink: 0; }
+
+    main {
+      padding: 24px;
+      overflow-y: auto;
+      max-height: calc(100vh - 56px);
+    }
+
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+    .form-field.full { grid-column: 1 / -1; }
+
+    label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    input, select, textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+    }
+
+    select option { background: var(--surface2); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+      font-weight: 700;
+    }
+
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,212,255,0.3); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border-bright);
+      color: var(--text-muted);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .badge-approved { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,0.25); }
+    .badge-rejected { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+    .badge-manual_review { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+    .badge-pending { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(139,92,246,0.25); }
+    .badge-processing { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(0,212,255,0.25); }
+    .badge-failed { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+
+    .mono-small {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .audit-list { display: flex; flex-direction: column; gap: 0; }
+
+    .audit-item {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 0 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+
+    .audit-item:last-child { border-bottom: none; }
+
+    .audit-timeline {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .audit-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--border-bright);
+      background: var(--surface);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .audit-dot.pass { border-color: var(--green); background: var(--green-dim); }
+    .audit-dot.fail { border-color: var(--red); background: var(--red-dim); }
+    .audit-dot.warn { border-color: var(--amber); background: var(--amber-dim); }
+    .audit-dot.info { border-color: var(--accent); background: var(--accent-dim); }
+
+    .audit-line {
+      width: 1px;
+      flex: 1;
+      background: var(--border);
+      margin-top: 4px;
+    }
+
+    .audit-content { padding-bottom: 4px; }
+    .audit-stage { font-size: 13px; font-weight: 500; color: var(--text); }
+    .audit-meta { font-family: var(--mono); font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+
+    .rule-traces { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+    .rule-trace {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--surface2);
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .rule-pass { color: var(--green); }
+    .rule-fail { color: var(--red); }
+    .rule-name { color: var(--text-muted); flex: 1; }
+    .rule-value { font-family: var(--mono); font-size: 10px; color: var(--text-dim); }
+
+    .score-display {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .score-bar-wrap {
+      flex: 1;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .score-bar {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .score-num {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      min-width: 28px;
+      text-align: right;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.15em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-value.green { color: var(--green); }
+    .stat-value.red { color: var(--red); }
+    .stat-value.amber { color: var(--amber); }
+    .stat-value.accent { color: var(--accent); }
+
+    .workflow-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .workflow-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s;
+      font-family: var(--mono);
+    }
+
+    .workflow-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .workflow-pill.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+    .result-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 16px;
+      display: none;
+    }
+
+    .result-panel.visible { display: block; animation: fadeIn 0.3s ease; }
+
+    .result-decision { text-align: center; padding: 20px 0; }
+    .decision-icon { font-size: 36px; margin-bottom: 8px; }
+
+    .decision-label {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .decision-label.approved { color: var(--green); }
+    .decision-label.rejected { color: var(--red); }
+    .decision-label.manual_review { color: var(--amber); }
+
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(0,212,255,0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 18px;
+      background: var(--surface2);
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      z-index: 1000;
+      animation: slideIn 0.2s ease;
+      max-width: 320px;
+    }
+
+    @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .request-id-link {
+      color: var(--accent);
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .request-id-link:hover { text-decoration: underline; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .collapsible-traces { display: none; }
+    .collapsible-traces.open { display: block; }
+
+    .toggle-traces {
+      font-size: 10px;
+      font-family: var(--mono);
+      color: var(--text-dim);
+      cursor: pointer;
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .toggle-traces:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 28 28" fill="none">
+          <rect x="1" y="1" width="26" height="26" rx="4" stroke="#00d4ff" stroke-width="1.5"/>
+          <path d="M7 14h5l3-6 3 12 3-6h5" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span class="logo-text">MY<span>APP</span></span>
+    </div>
+    <div class="header-right">
+      <div class="status-dot">
+        <div class="dot"></div>
+        API ONLINE
+      </div>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav>
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <div class="nav-item active" onclick="showPage('submit', this)">
+        <span class="nav-icon">⬡</span> Submit Request
+      </div>
+      <div class="nav-item" onclick="showPage('requests', this)">
+        <span class="nav-icon">◈</span> Request Log
+      </div>
+      <div class="nav-item" onclick="showPage('audit', this)">
+        <span class="nav-icon">◎</span> Audit Inspector
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Config</div>
+      <div class="nav-item" onclick="showPage('workflows', this)">
+        <span class="nav-icon">⬟</span> Workflows
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- SUBMIT PAGE -->
+    <div class="page active" id="page-submit">
+      <div class="section-header">
+        <span class="section-title">Submit Workflow Request</span>
+      </div>
+
+      <div class="workflow-pills" id="workflow-pills">
+        <div class="empty-state">Loading workflows…</div>
+      </div>
+
+      <div class="card" id="form-card">
+        <div class="card-header">
+          <span class="card-title" id="form-workflow-title">Select a Workflow Above</span>
+          <button class="btn btn-ghost" onclick="fillDemo()">⚡ Fill Demo Data</button>
+        </div>
+        <div id="dynamic-form">
+          <div class="empty-state">← Select a workflow to begin</div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px; align-items:center;">
+          <button class="btn btn-primary" id="submit-btn" onclick="submitForm()" disabled>
+            <span id="submit-btn-text">Submit</span>
+          </button>
+          <span id="submit-spinner" style="display:none"><div class="spinner"></div></span>
+        </div>
+      </div>
+
+      <div class="result-panel" id="result-panel">
+        <div class="result-decision">
+          <div class="decision-icon" id="decision-icon">—</div>
+          <div class="decision-label" id="decision-label">Processing…</div>
+        </div>
+        <div style="margin-top:16px;">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:6px;">REQUEST ID</div>
+          <div id="result-request-id" class="mono-small"></div>
+        </div>
+        <div style="margin-top:12px; text-align:center;">
+          <button class="btn btn-ghost" onclick="viewAudit(currentRequestId)">View Full Audit Trail →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- REQUESTS PAGE -->
+    <div class="page" id="page-requests">
+      <div class="section-header">
+        <span class="section-title">Request Log</span>
+        <button class="btn btn-ghost" onclick="loadRequests()">↻ Refresh</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value accent" id="stat-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-value green" id="stat-approved">—</div></div>
+        <div class="stat-card"><div class="stat-label">Rejected</div><div class="stat-value red" id="stat-rejected">—</div></div>
+        <div class="stat-card"><div class="stat-label">Review</div><div class="stat-value amber" id="stat-review">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Workflow</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Audit</th>
+              </tr>
+            </thead>
+            <tbody id="requests-tbody">
+              <tr><td colspan="5" class="empty-state">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUDIT PAGE -->
+    <div class="page" id="page-audit">
+      <div class="section-header">
+        <span class="section-title">Audit Inspector</span>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input id="audit-search-input" placeholder="Paste a Request ID here…" style="flex:1" />
+          <button class="btn btn-primary" onclick="loadAuditById()">Inspect</button>
+        </div>
+      </div>
+
+      <div id="audit-display"></div>
+    </div>
+
+    <!-- WORKFLOWS PAGE -->
+    <div class="page" id="page-workflows">
+      <div class="section-header">
+        <span class="section-title">Workflow Registry</span>
+        <button class="btn btn-ghost" onclick="reloadWorkflows()">↻ Hot Reload Configs</button>
+      </div>
+      <div id="workflows-display"><div class="empty-state">Loading…</div></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const API = '';
+  let currentWorkflow = null;
+  let currentRequestId = null;
+  let allWorkflows = [];
+
+  // ── NAVIGATION ──
+  function showPage(id, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    if (el) el.classList.add('active');
+    if (id === 'requests') loadRequests();
+    if (id === 'workflows') loadWorkflowsPage();
+  }
+
+  // ── TOAST ──
+  function toast(msg, color) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.style.color = color || 'var(--text)';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  // ── STATUS BADGE ──
+  function badge(status) {
+    const labels = {
+      approved: '✓ Approved', rejected: '✗ Rejected',
+      manual_review: '⚑ Review', pending: '◌ Pending',
+      processing: '◉ Processing', failed: '✗ Failed'
+    };
+    return `<span class="badge badge-${status}">${labels[status] || status}</span>`;
+  }
+
+  // ── LOAD WORKFLOWS ON STARTUP ──
+  async function init() {
+    try {
+      const res = await fetch(`${API}/api/workflows`);
+      const data = await res.json();
+      allWorkflows = data.workflows;
+      renderWorkflowPills();
+    } catch(e) {
+      document.getElementById('workflow-pills').innerHTML =
+        `<div style="color:var(--red);font-family:var(--mono);font-size:12px">
+          ⚠ Cannot reach API. Is the server running? Run: python main.py
+        </div>`;
+    }
+  }
+
+  function renderWorkflowPills() {
+    const el = document.getElementById('workflow-pills');
+    if (!allWorkflows.length) {
+      el.innerHTML = '<div class="empty-state">No workflows found in /config folder</div>';
+      return;
+    }
+    el.innerHTML = allWorkflows.map(w =>
+      `<div class="workflow-pill" onclick="selectWorkflow('${w.id}')">${w.name}</div>`
+    ).join('');
+  }
+
+  // ── SELECT WORKFLOW ──
+  async function selectWorkflow(id) {
+    currentWorkflow = allWorkflows.find(w => w.id === id);
+    document.querySelectorAll('.workflow-pill').forEach(p => {
+      p.classList.toggle('active', p.textContent === currentWorkflow.name);
+    });
+    document.getElementById('form-workflow-title').textContent = currentWorkflow.name;
+    document.getElementById('submit-btn').disabled = false;
+    document.getElementById('result-panel').classList.remove('visible');
+    await renderDynamicForm(id);
+  }
+
+  // ── DEMO DATA ──
+  const DEMO_DATA = {
+    loan_approval: {
+      applicant_id: 'APP-2024-001', loan_amount: 45000, annual_income: 82000,
+      credit_score: 725, employment_status: 'employed', loan_purpose: 'home_improvement',
+      existing_debt: 12000, years_employed: 4
+    },
+    employee_onboarding: {
+      employee_id: 'EMP-9001', full_name: 'Priya Sharma', department: 'engineering',
+      role: 'Senior Engineer', start_date: '2026-04-01', id_document_type: 'passport',
+      id_document_number: 'P8829341A', clearance_level: 'standard',
+      remote_work: 'true', equipment_type: 'laptop'
+    }
+  };
+
+  function fillDemo() {
+    if (!currentWorkflow) { toast('Select a workflow first', 'var(--amber)'); return; }
+    const demo = DEMO_DATA[currentWorkflow.id] || {};
+    Object.entries(demo).forEach(([k, v]) => {
+      const el = document.getElementById('field-' + k);
+      if (el) el.value = v;
+    });
+    toast('Demo data filled!', 'var(--accent)');
+  }
+
+  // ── FIELD CONFIG ──
+  const SELECT_OPTIONS = {
+    employment_status: ['employed', 'self_employed', 'contractor', 'unemployed'],
+    loan_purpose: ['home_improvement', 'debt_consolidation', 'business', 'education', 'vacation', 'other'],
+    id_document_type: ['passport', 'national_id', 'drivers_license'],
+    department: ['engineering', 'sales', 'hr', 'finance', 'operations', 'legal', 'marketing'],
+    clearance_level: ['standard', 'medium', 'high', 'top_secret'],
+  };
+  const NUMERIC_FIELDS = new Set(['loan_amount','annual_income','credit_score','existing_debt','years_employed','collateral_value']);
+
+  async function renderDynamicForm(workflowId) {
+    const res = await fetch(`${API}/api/workflows/${workflowId}`);
+    const data = await res.json();
+    const schema = data.workflow.input_schema;
+    const required = schema.required || [];
+    const optional = schema.optional || [];
+
+    const fields = [
+      ...required.map(f => ({ name: f, req: true })),
+      ...optional.map(f => ({ name: f, req: false }))
+    ];
+
+    const html = `<div class="form-grid">${fields.map(({ name: f, req }) => {
+      const label = f.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) + (req ? '' : ' (optional)');
+      const cfg = SELECT_OPTIONS[f];
+      let input;
+      if (cfg) {
+        input = `<select id="field-${f}">
+          <option value="">— select —</option>
+          ${cfg.map(o => `<option value="${o}">${o}</option>`).join('')}
+        </select>`;
+      } else if (NUMERIC_FIELDS.has(f)) {
+        input = `<input id="field-${f}" type="number" placeholder="0" min="0" />`;
+      } else {
+        input = `<input id="field-${f}" type="text" placeholder="${f}" />`;
+      }
+      return `<div class="form-field"><label>${label}</label>${input}</div>`;
+    }).join('')}</div>`;
+
+    document.getElementById('dynamic-form').innerHTML = html;
+  }
+
+  // ── SUBMIT FORM ──
+  async function submitForm() {
+    if (!currentWorkflow) return;
+
+    const schemaRes = await fetch(`${API}/api/workflows/${currentWorkflow.id}`);
+    const schemaData = await schemaRes.json();
+    const schema = schemaData.workflow.input_schema;
+    const allFields = [...(schema.required || []), ...(schema.optional || [])];
+
+    const formData = {};
+    allFields.forEach(f => {
+      const el = document.getElementById('field-' + f);
+      if (!el || el.value === '' || el.value === '— select —') return;
+      formData[f] = NUMERIC_FIELDS.has(f) ? Number(el.value) : el.value;
+    });
+
+    // Show loading state
+    const btn = document.getElementById('submit-btn');
+    const spinner = document.getElementById('submit-spinner');
+    btn.disabled = true;
+    spinner.style.display = 'inline-block';
+    document.getElementById('submit-btn-text').textContent = 'Processing…';
+
+    // Show result panel in loading state
+    document.getElementById('result-panel').classList.add('visible');
+    document.getElementById('decision-icon').textContent = '⟳';
+    document.getElementById('decision-label').textContent = 'Processing…';
+    document.getElementById('decision-label').className = 'decision-label';
+    document.getElementById('result-request-id').textContent = '';
+
+    try {
+      const res = await fetch(`${API}/api/submit/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workflow_id: currentWorkflow.id, data: formData })
+      });
+      const result = await res.json();
+
+      currentRequestId = result.request_id;
+      const decision = result.status;
+
+      const icons = { approved: '✓', rejected: '✗', manual_review: '⚑', failed: '!' };
+      document.getElementById('decision-icon').textContent = icons[decision] || '?';
+      document.getElementById('decision-label').textContent = decision.replace(/_/g, ' ').toUpperCase();
+      document.getElementById('decision-label').className = 'decision-label ' + decision;
+      document.getElementById('result-request-id').textContent = result.request_id;
+
+      const colors = { approved: 'var(--green)', rejected: 'var(--red)', manual_review: 'var(--amber)' };
+      if (result.duplicate) toast('⚠ Duplicate — cached result returned', 'var(--amber)');
+      else toast('Decision: ' + decision.toUpperCase(), colors[decision] || 'var(--text)');
+
+    } catch(e) {
+      document.getElementById('decision-label').textContent = 'ERROR';
+      document.getElementById('decision-icon').textContent = '!';
+      toast('Submission failed: ' + e.message, 'var(--red)');
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      document.getElementById('submit-btn-text').textContent = 'Submit';
+    }
+  }
+
+  // ── REQUEST LOG ──
+  async function loadRequests() {
+    try {
+      const res = await fetch(`${API}/api/requests?limit=100`);
+      const data = await res.json();
+      const reqs = data.requests;
+
+      document.getElementById('stat-total').textContent = reqs.length;
+      document.getElementById('stat-approved').textContent = reqs.filter(r => r.status === 'approved').length;
+      document.getElementById('stat-rejected').textContent = reqs.filter(r => r.status === 'rejected').length;
+      document.getElementById('stat-review').textContent = reqs.filter(r => r.status === 'manual_review').length;
+
+      const tbody = document.getElementById('requests-tbody');
+      if (!reqs.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No requests yet — submit one!</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = reqs.map(r => `
+        <tr>
+          <td><span class="request-id-link" onclick="viewAudit('${r.id}')">${r.id.slice(0,8)}…</span></td>
+          <td><span style="font-family:var(--mono);font-size:11px">${r.workflow_id}</span></td>
+          <td>${badge(r.status)}</td>
+          <td class="mono-small">${new Date(r.created_at).toLocaleString()}</td>
+          <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:10px" onclick="viewAudit('${r.id}')">Inspect →</button></td>
+        </tr>`).join('');
+    } catch(e) {
+      document.getElementById('requests-tbody').innerHTML =
+        '<tr><td colspan="5" class="empty-state">Error loading requests</td></tr>';
+    }
+  }
+
+  // ── AUDIT INSPECTOR ──
+  function viewAudit(requestId) {
+    // Switch to audit page
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-audit').classList.add('active');
+    document.querySelectorAll('.nav-item')[2].classList.add('active');
+
+    document.getElementById('audit-search-input').value = requestId;
+    loadAuditById(requestId);
+  }
+
+  async function loadAuditById(id) {
+    const requestId = id || document.getElementById('audit-search-input').value.trim();
+    if (!requestId) { toast('Enter a Request ID', 'var(--amber)'); return; }
+
+    const el = document.getElementById('audit-display');
+    el.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+
+    try {
+      const [reqRes, auditRes] = await Promise.all([
+        fetch(`${API}/api/requests/${requestId}`),
+        fetch(`${API}/api/requests/${requestId}/audit`)
+      ]);
+      const req = await reqRes.json();
+      const audit = await auditRes.json();
+
+      if (req.detail) {
+        el.innerHTML = '<div class="empty-state">Request not found</div>';
+        return;
+      }
+
+      const stageEvents = audit.audit_trail.filter(a =>
+        a.event_type === 'stage_complete' || a.event_type === 'workflow_complete'
+      );
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Request ${requestId.slice(0,8)}…</div>
+              <div style="margin-top:4px;font-family:var(--mono);font-size:11px;color:var(--text-dim)">
+                ${req.workflow_id} · ${new Date(req.created_at).toLocaleString()}
+              </div>
+            </div>
+            ${badge(req.status)}
+          </div>
+          <div class="audit-list">
+            ${stageEvents.map(a => renderAuditItem(a)).join('')}
+          </div>
+        </div>`;
+    } catch(e) {
+      el.innerHTML = `<div class="empty-state">Error: ${e.message}</div>`;
+    }
+  }
+
+  function renderAuditItem(a) {
+    const isPass = ['pass', 'approve', 'approved'].includes(a.outcome);
+    const isFail = ['reject', 'rejected', 'failed'].includes(a.outcome);
+    const isWarn = a.outcome === 'manual_review';
+    const dotClass = isPass ? 'pass' : isFail ? 'fail' : isWarn ? 'warn' : 'info';
+
+    const outcomeColors = {
+      pass: 'var(--green)', approve: 'var(--green)', approved: 'var(--green)',
+      reject: 'var(--red)', rejected: 'var(--red)', failed: 'var(--red)',
+      manual_review: 'var(--amber)'
+    };
+    const outcomeColor = outcomeColors[a.outcome] || 'var(--text-dim)';
+
+    let extra = '';
+
+    // Score bar
+    if (a.score !== null && a.score !== undefined) {
+      const pct = Math.min(100, a.score);
+      const color = a.score >= 70 ? 'var(--green)' : a.score >= 40 ? 'var(--amber)' : 'var(--red)';
+      extra += `
+        <div class="score-display">
+          <div class="score-bar-wrap">
+            <div class="score-bar" style="width:${pct}%;background:${color}"></div>
+          </div>
+          <div class="score-num" style="color:${color}">${a.score}</div>
+        </div>`;
+    }
+
+    // Rule traces
+    if (a.rule_traces && a.rule_traces.length > 0) {
+      const traceHtml = a.rule_traces.map(t => {
+        const icon = t.matched
+          ? '<span class="rule-pass">✓</span>'
+          : '<span class="rule-fail">✗</span>';
+        const score = t.score_awarded !== undefined
+          ? `<span class="rule-value">+${t.score_awarded} pts</span>` : '';
+        const val = t.actual_value !== null && t.actual_value !== undefined
+          ? `<span class="rule-value">${JSON.stringify(t.actual_value)}</span>` : '';
+        return `<div class="rule-trace">${icon}<span class="rule-name">${t.rule_name || t.rule_id}</span>${val}${score}</div>`;
+      }).join('');
+
+      const uid = 'tr' + Math.random().toString(36).slice(2);
+      extra += `
+        <div class="toggle-traces" onclick="
+          const el = document.getElementById('${uid}');
+          el.classList.toggle('open');
+          this.textContent = el.classList.contains('open')
+            ? '▲ Hide ${a.rule_traces.length} rules'
+            : '▼ Show ${a.rule_traces.length} rules';
+        ">▼ Show ${a.rule_traces.length} rules</div>
+        <div id="${uid}" class="collapsible-traces rule-traces">${traceHtml}</div>`;
+    }
+
+    // External service result
+    const det = a.details || {};
+    if (det.service_result) {
+      extra += `<div style="margin-top:8px;padding:8px;background:var(--surface2);border-radius:5px;font-family:var(--mono);font-size:10px;color:var(--text-dim);white-space:pre-wrap">${JSON.stringify(det.service_result, null, 2)}</div>`;
+    }
+    if (det.error) {
+      extra += `<div style="margin-top:6px;color:var(--red);font-size:11px;font-family:var(--mono)">⚠ ${det.error}</div>`;
+    }
+
+    return `
+      <div class="audit-item">
+        <div class="audit-timeline">
+          <div class="audit-dot ${dotClass}"></div>
+          <div class="audit-line"></div>
+        </div>
+        <div class="audit-content">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="audit-stage">${a.stage_name}</span>
+            <span style="font-family:var(--mono);font-size:10px;color:${outcomeColor}">${(a.outcome || '').toUpperCase()}</span>
+            ${a.duration_ms ? `<span class="mono-small">${a.duration_ms}ms</span>` : ''}
+          </div>
+          <div class="audit-meta">${new Date(a.timestamp).toLocaleTimeString()}</div>
+          ${extra}
+        </div>
+      </div>`;
+  }
+
+  // ── WORKFLOWS PAGE ──
+  async function loadWorkflowsPage() {
+    const res = await fetch(`${API}/api/workflows`);
+    const data = await res.json();
+    const el = document.getElementById('workflows-display');
+    el.innerHTML = data.workflows.map(w => `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">${w.id}</div>
+            <div style="font-size:15px;font-weight:600;margin-top:4px;color:var(--text)">${w.name}</div>
+            <div style="color:var(--text-muted);font-size:12px;margin-top:4px">${w.description}</div>
+          </div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">v${w.version}</div>
+        </div>
+        <button class="btn btn-ghost" onclick="selectWorkflow('${w.id}');showPage('submit',null)">
+          Use This Workflow →
+        </button>
+      </div>`).join('');
+  }
+
+  async function reloadWorkflows() {
+    try {
+      await fetch(`${API}/api/workflows/reload`, { method: 'POST' });
+      toast('✓ Workflows reloaded from disk', 'var(--green)');
+      await loadWorkflowsPage();
+      allWorkflows = (await (await fetch(`${API}/api/workflows`)).json()).workflows;
+      renderWorkflowPills();
+    } catch(e) {
+      toast('Reload failed', 'var(--red)');
+    }
+  }
+
+  // ── START ──
+  init();
+</script>
+</body>
+</html>

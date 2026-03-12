@@ -1,0 +1,88 @@
+workflow:
+  id: employee_onboarding
+  name: "Employee Onboarding Workflow"
+  description: "New hire document verification and system provisioning"
+  version: "1.0"
+
+  input_schema:
+    required:
+      - employee_id
+      - full_name
+      - department
+      - role
+      - start_date
+      - id_document_type
+      - id_document_number
+    optional:
+      - clearance_level
+      - remote_work
+      - equipment_type
+
+  stages:
+    - id: schema_validation
+      name: "Schema Validation"
+      type: validation
+      on_failure: reject
+
+    - id: duplicate_check
+      name: "Duplicate Request Check"
+      type: idempotency
+      on_failure: reject
+
+    - id: document_verification
+      name: "Document Verification"
+      type: rules
+      rules:
+        - id: valid_id_type
+          name: "Valid ID Document Type"
+          field: id_document_type
+          operator: in
+          value: [passport, national_id, drivers_license]
+          message: "Invalid ID document type"
+          weight: mandatory
+
+        - id: valid_department
+          name: "Valid Department"
+          field: department
+          operator: in
+          value: [engineering, sales, hr, finance, operations, legal, marketing]
+          message: "Department not recognized"
+          weight: mandatory
+
+      on_failure: reject
+
+    - id: clearance_check
+      name: "Security Clearance"
+      type: rules
+      rules:
+        - id: high_clearance_approval
+          name: "High Clearance Requires HR Approval"
+          field: clearance_level
+          operator: in
+          value: [high, top_secret]
+          message: "High clearance requires manual HR review"
+          weight: advisory
+          on_match: manual_review
+
+      on_failure: manual_review
+
+    - id: external_background_check
+      name: "Background Check Service"
+      type: external
+      service: background_check
+      timeout_seconds: 10
+      retry:
+        max_attempts: 2
+        backoff_seconds: 2
+      on_failure: manual_review
+
+    - id: final_decision
+      name: "Final Decision"
+      type: decision
+      outcomes:
+        approve:
+          label: "Onboarding Approved"
+        reject:
+          label: "Onboarding Rejected"
+        manual_review:
+          label: "HR Review Required"

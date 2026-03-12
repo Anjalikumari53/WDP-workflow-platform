@@ -1,0 +1,142 @@
+workflow:
+  id: loan_approval
+  name: "Loan Approval Workflow"
+  description: "Multi-stage loan application review and approval"
+  version: "1.2"
+
+  input_schema:
+    required:
+      - applicant_id
+      - loan_amount
+      - annual_income
+      - credit_score
+      - employment_status
+      - loan_purpose
+    optional:
+      - collateral_value
+      - existing_debt
+      - years_employed
+
+  stages:
+    - id: schema_validation
+      name: "Schema Validation"
+      type: validation
+      on_failure: reject
+
+    - id: duplicate_check
+      name: "Duplicate Request Check"
+      type: idempotency
+      on_failure: reject
+
+    - id: eligibility_check
+      name: "Basic Eligibility"
+      type: rules
+      rules:
+        - id: min_income
+          name: "Minimum Income Check"
+          field: annual_income
+          operator: gte
+          value: 25000
+          message: "Annual income below minimum threshold of $25,000"
+          weight: mandatory
+
+        - id: employment_check
+          name: "Employment Status"
+          field: employment_status
+          operator: in
+          value: [employed, self_employed, contractor]
+          message: "Applicant must be actively employed"
+          weight: mandatory
+
+        - id: min_credit_score
+          name: "Minimum Credit Score"
+          field: credit_score
+          operator: gte
+          value: 580
+          message: "Credit score below minimum of 580"
+          weight: mandatory
+
+      on_failure: reject
+
+    - id: risk_assessment
+      name: "Risk Scoring"
+      type: scoring
+      rules:
+        - id: credit_tier_excellent
+          name: "Excellent Credit Tier"
+          field: credit_score
+          operator: gte
+          value: 750
+          score: 40
+
+        - id: credit_tier_good
+          name: "Good Credit Tier"
+          field: credit_score
+          operator: between
+          value: [700, 749]
+          score: 30
+
+        - id: credit_tier_fair
+          name: "Fair Credit Tier"
+          field: credit_score
+          operator: between
+          value: [650, 699]
+          score: 20
+
+        - id: credit_tier_poor
+          name: "Poor Credit Tier"
+          field: credit_score
+          operator: between
+          value: [580, 649]
+          score: 10
+
+        - id: dti_good
+          name: "Low Debt-to-Income Ratio"
+          expression: "(existing_debt or 0) / annual_income"
+          operator: lte
+          value: 0.30
+          score: 25
+
+        - id: income_multiplier
+          name: "Loan-to-Income Ratio Acceptable"
+          expression: "loan_amount / annual_income"
+          operator: lte
+          value: 3.0
+          score: 20
+
+        - id: stable_employment
+          name: "Stable Employment Bonus"
+          field: years_employed
+          operator: gte
+          value: 2
+          score: 15
+
+      thresholds:
+        auto_approve: 90
+        manual_review: 40
+        auto_reject: 39
+
+      on_high: approve
+      on_medium: manual_review
+      on_low: reject
+
+    - id: external_credit_bureau
+      name: "External Credit Bureau Verification"
+      type: external
+      service: credit_bureau
+      timeout_seconds: 5
+      retry:
+        max_attempts: 3
+        backoff_seconds: 1
+      on_failure: manual_review
+
+    - id: final_decision
+      name: "Final Decision"
+      type: decision
+      outcomes:
+        approve:
+          label: "Approved"
+        reject:
+          label: "Rejected"
+        manual_review:
+          label: "Manual Review Required"
